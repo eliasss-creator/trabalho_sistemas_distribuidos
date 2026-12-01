@@ -6,15 +6,13 @@ const jwks = createRemoteJWKSet(
   new URL(env.keycloakJwksUrl)
 );
 
-export type UserRole = "administrador" | "cliente";
-
 export type AuthenticatedRequest = Request & {
   user?: {
     sub?: string;
     name?: string;
     email?: string;
     providerId?: string;
-    roles: UserRole[];
+    roles: string[];
   };
 };
 
@@ -42,12 +40,12 @@ export const authenticate = async (
       issuer: env.keycloakIssuerUrl
     });
 
-    const realmAccess = payload.realm_access as { roles?: unknown } | undefined;
-    const rawRoles = Array.isArray(realmAccess?.roles) ? realmAccess.roles : [];
-    const roles = rawRoles.filter(
-      (role): role is UserRole =>
-        role === "administrador" || role === "cliente"
-    );
+    const realmRoles =
+      typeof payload.realm_access === "object" &&
+      payload.realm_access !== null &&
+      Array.isArray((payload.realm_access as { roles?: unknown }).roles)
+        ? ((payload.realm_access as { roles: string[] }).roles)
+        : [];
 
     request.user = {
       sub: payload.sub,
@@ -60,42 +58,27 @@ export const authenticate = async (
       email: typeof payload.email === "string" ? payload.email : undefined,
       providerId:
         typeof payload.providerId === "string" ? payload.providerId : undefined,
-      roles
+      roles: realmRoles
     };
     next();
-  } catch {
+  } catch (error) {
+    console.error("Erro na validação do JWT:", error);
     response.status(401).json({
       message: "Erro de autenticação: token inválido ou expirado"
     });
   }
 };
 
-export const authorize = (...allowedRoles: UserRole[]) => {
-  return (
-    request: AuthenticatedRequest,
-    response: Response,
-    next: NextFunction
-  ) => {
-    if (!request.user) {
-      response.status(401).json({
-        message: "Erro de autenticação: usuário não autenticado"
-      });
-      return;
-    }
-
-    const hasPermission = request.user.roles.some((role) =>
-      allowedRoles.includes(role)
-    );
-
-    if (!hasPermission) {
+export const requireRole = (...allowedRoles: string[]) => {
+  return (request: AuthenticatedRequest, response: Response, next: NextFunction) => {
+    const userRoles = request.user?.roles || [];
+    const hasRole = allowedRoles.some((role) => userRoles.includes(role));
+    if (!hasRole) {
       response.status(403).json({
-        message: "Acesso negado: perfil sem permissão para esta operação",
-        requiredRoles: allowedRoles,
-        userRoles: request.user.roles
+        message: `Acesso negado: perfil requerido (${allowedRoles.join(" ou ")})`
       });
       return;
     }
-
     next();
   };
 };

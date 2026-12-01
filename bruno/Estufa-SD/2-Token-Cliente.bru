@@ -1,0 +1,25 @@
+meta {
+  name: 2. Obter Token Cliente (cliente1)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: {{clientId}}
+  client_secret: {{clientSecret}}
+  username: cliente1
+  password: 123456
+}
+
+script:post-response {
+  if (res.body && res.body.access_token) {
+    bru.setEnvVar("clienteToken", res.body.access_token);
+  }
+}

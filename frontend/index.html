@@ -1,8 +1,1115 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <title>Horticultura</title>
-  </head>
-  <body>olá</body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroVision • Monitoramento Inteligente de Estufa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #059669;
+      --primary-hover: #047857;
+      --primary-soft: #ecfdf5;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Navbar */
+    .navbar {
+      background: #0f172a;
+      color: #f8fafc;
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.8rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+    }
+    .brand-title { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 0.78rem; color: #94a3b8; display: block; }
+
+    /* Relógio & Cronômetro na Navbar */
+    .time-widgets {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .widget-box {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 0.35rem 0.75rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
+    }
+    .widget-label {
+      color: #94a3b8;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .mono-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: #f8fafc;
+    }
+    .sw-btn {
+      background: #334155;
+      color: #e2e8f0;
+      border: none;
+      border-radius: 6px;
+      padding: 0.2rem 0.48rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .sw-btn:hover { background: #475569; color: #fff; }
+    .sw-btn.active { background: #059669; color: #fff; }
+
+    .user-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #1e293b;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      border: 1px solid #334155;
+    }
+    .role-pill {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .role-admin { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .role-client { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+
+    /* Container */
+    .container {
+      max-width: 1240px;
+      margin: 2rem auto;
+      padding: 0 1.5rem 3rem;
+    }
+
+    /* Hero Login */
+    .login-hero {
+      max-width: 520px;
+      margin: 4.5rem auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .login-hero h1 { font-size: 1.5rem; margin: 0.75rem 0 0.5rem; letter-spacing: -0.02em; }
+    .login-hero p { color: var(--muted); font-size: 0.94rem; margin: 0 0 1.75rem; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.6rem 1.1rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-ghost-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .btn-ghost-danger:hover { background: #dc2626; color: #fff; }
+
+    input[type="datetime-local"] {
+      padding: 0.52rem 0.75rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: var(--text);
+      background: #fff;
+    }
+    input[type="datetime-local"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title { font-size: 1.08rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .panel-desc { font-size: 0.84rem; color: var(--muted); margin: 0.2rem 0 0; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; margin-top: 0.35rem; letter-spacing: -0.02em; }
+    .kpi-foot { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 1.75rem;
+      text-align: center;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .dropzone input[type="file"] { display: none; }
+    .upload-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    .alert {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-top: 1rem;
+    }
+    .alert-success { background: var(--primary-soft); color: #065f46; border: 1px solid #a7f3d0; }
+    .alert-error { background: var(--danger-soft); color: #991b1b; border: 1px solid #fecaca; }
+    .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+    /* Filter Toolbar */
+    .filter-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      padding: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 0.3rem; }
+    .field-group label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+
+    /* Chart Box */
+    .chart-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      background: #fff;
+      margin-bottom: 1.5rem;
+    }
+    .chart-wrapper { position: relative; height: 270px; width: 100%; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Gallery */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+    .photo-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+    .photo-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .photo-thumb {
+      position: relative;
+      height: 220px;
+      background: #e2e8f0;
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-time {
+      position: absolute;
+      bottom: 0.65rem;
+      left: 0.65rem;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+    .photo-zoom-hint {
+      position: absolute;
+      top: 0.65rem;
+      right: 0.65rem;
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+    }
+    .photo-body { padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: 0.7rem; flex: 1; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .tag {
+      background: var(--primary-soft);
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .tag-empty { background: #f1f5f9; color: var(--muted); border-color: #e2e8f0; font-weight: 500; }
+    .ocr-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.83rem;
+    }
+    .ocr-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 0.2rem; }
+
+    /* Lightbox Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 980px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+    }
+    @media (max-width: 820px) {
+      .modal-box { grid-template-columns: 1fr; }
+    }
+    .modal-canvas-area {
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      min-height: 320px;
+    }
+    .modal-canvas-area canvas {
+      max-width: 100%;
+      max-height: 72vh;
+      border-radius: 8px;
+    }
+    .modal-sidebar {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+    .meta-item { font-size: 0.84rem; }
+    .meta-item span { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-icon">AV</div>
+        <div>
+          <span class="brand-title">AgroVision Estufa</span>
+          <span class="brand-sub">Telemetria Ambiental &amp; Inspeção Visual</span>
+        </div>
+      </div>
+
+      <!-- Relógio em Tempo Real & Cronômetro de Apresentação -->
+      <div class="time-widgets">
+        <div class="widget-box" title="Horário local atual">
+          <span class="widget-label">Relógio</span>
+          <span class="mono-time" id="liveClock">--:--:--</span>
+        </div>
+        <div class="widget-box" title="Cronômetro para controle de tempo">
+          <span class="widget-label">Cronômetro</span>
+          <span class="mono-time" id="stopwatchDisplay">00:00:00</span>
+          <button class="sw-btn" id="btnSwToggle" onclick="toggleStopwatch()">Iniciar</button>
+          <button class="sw-btn" onclick="resetStopwatch()">Zerar</button>
+        </div>
+      </div>
+
+      <div class="user-bar" id="navUserBar">
+        <button class="btn btn-primary" onclick="window.location.href='/api/auth/login'">Entrar com Keycloak</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Tela inicial quando não autenticado -->
+    <section class="login-hero" id="loginHero">
+      <div class="brand-icon" style="margin:0 auto;width:52px;height:52px;font-size:1.35rem;">AV</div>
+      <h1>Monitoramento da Estufa</h1>
+      <p>Acesse com sua conta institucional via Keycloak para visualizar as leituras telemétricas dos sensores e os registros fotográficos analisados por visão computacional.</p>
+      <button class="btn btn-primary" style="padding:0.75rem 1.5rem;font-size:0.95rem;" onclick="window.location.href='/api/auth/login'">
+        Acessar Plataforma (SSO Keycloak)
+      </button>
+    </section>
+
+    <!-- Painel Principal Autenticado -->
+    <div id="dashboardContent" class="hidden">
+
+      <!-- KPIs -->
+      <section class="kpi-grid" id="kpiGrid">
+        <div class="kpi-card">
+          <div class="kpi-label">Temperatura Atual</div>
+          <div class="kpi-value" id="kpiTemp">-- °C</div>
+          <div class="kpi-foot">Sensor de ambiente (InfluxDB)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Umidade Relativa</div>
+          <div class="kpi-value" id="kpiHum">-- %</div>
+          <div class="kpi-foot">Monitoramento contínuo</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pressão Atmosférica</div>
+          <div class="kpi-value" id="kpiPress">-- Pa</div>
+          <div class="kpi-foot">Estação interna</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sinal do Sensor (RSSI)</div>
+          <div class="kpi-value" id="kpiRssi">-- dBm</div>
+          <div class="kpi-foot" id="kpiTime">Aguardando consulta</div>
+        </div>
+      </section>
+
+      <!-- Área Exclusiva do Administrador -->
+      <section class="panel hidden" id="cardUpload">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Nova Inspeção Fotográfica</h2>
+            <p class="panel-desc">Envie fotos JPEG originais da câmera para preservar data/hora EXIF e executar detecção YOLOv8 + Tesseract OCR.</p>
+          </div>
+          <span class="role-pill role-admin" style="background:#dcfce7;color:#166534;">Acesso Administrador</span>
+        </div>
+
+        <label class="dropzone" id="dropzone" for="fotoInput">
+          <input id="fotoInput" type="file" accept="image/jpeg,image/*" onchange="atualizarArquivoSelecionado()" />
+          <div style="font-weight:600;font-size:0.96rem;margin-bottom:0.25rem;" id="dropzoneTitle">
+            Clique para selecionar uma foto ou arraste o arquivo aqui
+          </div>
+          <div style="font-size:0.82rem;color:var(--muted);" id="dropzoneSub">
+            Formatos suportados: JPEG original da câmera (máx. 20 MB)
+          </div>
+        </label>
+
+        <div class="upload-actions">
+          <span style="font-size:0.82rem;color:var(--muted);">Classes monitoradas: <strong>copo</strong>, <strong>vaso</strong> e <strong>vaso com planta</strong></span>
+          <button class="btn btn-primary" id="btnEnviar" onclick="enviarFoto()">Processar e Armazenar Foto</button>
+        </div>
+
+        <div id="resultadoUpload"></div>
+      </section>
+
+      <!-- Consulta por Período -->
+      <section class="panel" id="cardConsulta">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Consulta por Período</h2>
+            <p class="panel-desc">Selecione o intervalo de data e hora para correlacionar leituras dos sensores e registros visuais da estufa.</p>
+          </div>
+          <button class="btn btn-outline" onclick="exportarCSV()">Exportar CSV</button>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field-group">
+            <label for="dataInicio">Data e Hora Inicial</label>
+            <input id="dataInicio" type="datetime-local" />
+          </div>
+          <div class="field-group">
+            <label for="dataFim">Data e Hora Final</label>
+            <input id="dataFim" type="datetime-local" />
+          </div>
+          <button class="btn btn-accent" onclick="consultarPeriodo()">Filtrar Período</button>
+          <button class="btn btn-outline" onclick="limparFiltro()">Últimas 24 Horas</button>
+        </div>
+
+        <h3 style="font-size:0.96rem;margin:0 0 0.75rem;">Registros Fotográficos &amp; Visão Computacional <span style="font-weight:400;color:var(--muted);font-size:0.82rem;">(clique na imagem para ampliar e ver bounding boxes)</span></h3>
+        <div id="galeriaFotos" class="gallery" style="margin-bottom:2rem;"></div>
+
+        <h3 style="font-size:0.96rem;margin:0 0 0.75rem;">Evolução Ambiental (Temperatura &amp; Umidade)</h3>
+        <div class="chart-card" id="chartContainer">
+          <div class="chart-wrapper">
+            <canvas id="sensorChart"></canvas>
+          </div>
+        </div>
+
+        <h3 style="font-size:0.96rem;margin:0 0 0.75rem;">Leituras Telemétricas dos Sensores</h3>
+        <div id="tabelaSensores"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Lightbox Modal com Bounding Boxes -->
+  <div class="modal-backdrop hidden" id="lightboxModal" onclick="fecharLightbox(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-canvas-area">
+        <canvas id="lightboxCanvas"></canvas>
+      </div>
+      <div class="modal-sidebar">
+        <div class="modal-header">
+          <strong style="font-size:1rem;">Inspeção Detalhada</strong>
+          <button class="btn btn-outline" style="padding:0.35rem 0.75rem;" onclick="fecharLightbox()">Fechar</button>
+        </div>
+        <div class="meta-item">
+          <span>Arquivo</span>
+          <div id="lbFileName">—</div>
+        </div>
+        <div class="meta-item">
+          <span>Data / Hora de Captura</span>
+          <div id="lbDate">—</div>
+        </div>
+        <div class="meta-item">
+          <span>Metadados EXIF</span>
+          <div id="lbExif">—</div>
+        </div>
+        <div class="meta-item">
+          <span>Objetos Detectados (YOLOv8)</span>
+          <div id="lbTags" class="tag-list" style="margin-top:0.35rem;"></div>
+        </div>
+        <div class="ocr-box">
+          <span class="ocr-label">Texto Lido (Tesseract OCR)</span>
+          <div id="lbOcr">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ultimasFotos = [];
+    let ultimasLeituras = [];
+    let envChart = null;
+
+    /* === Relógio em Tempo Real === */
+    function atualizarRelogio() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("pt-BR");
+    }
+    setInterval(atualizarRelogio, 1000);
+    atualizarRelogio();
+
+    /* === Cronômetro === */
+    let swInterval = null;
+    let swElapsedMs = 0;
+    let swStartTime = 0;
+
+    function formatarDuracao(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function toggleStopwatch() {
+      const btn = document.getElementById("btnSwToggle");
+      if (swInterval) {
+        clearInterval(swInterval);
+        swInterval = null;
+        btn.textContent = "Retomar";
+        btn.classList.remove("active");
+      } else {
+        swStartTime = Date.now() - swElapsedMs;
+        swInterval = setInterval(() => {
+          swElapsedMs = Date.now() - swStartTime;
+          document.getElementById("stopwatchDisplay").textContent = formatarDuracao(swElapsedMs);
+        }, 250);
+        btn.textContent = "Pausar";
+        btn.classList.add("active");
+      }
+    }
+
+    function resetStopwatch() {
+      if (swInterval) {
+        clearInterval(swInterval);
+        swInterval = null;
+      }
+      swElapsedMs = 0;
+      document.getElementById("stopwatchDisplay").textContent = "00:00:00";
+      const btn = document.getElementById("btnSwToggle");
+      btn.textContent = "Iniciar";
+      btn.classList.remove("active");
+    }
+
+    /* === JWT & Sessão === */
+    function parseJwt(token) {
+      try {
+        const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(atob(base64));
+      } catch {
+        return null;
+      }
+    }
+
+    if (window.location.hash.includes("access_token=")) {
+      const params = new URLSearchParams(window.location.hash.substring(1));
+      const tokenFromUrl = params.get("access_token");
+      if (tokenFromUrl) {
+        localStorage.setItem("jwt_token", tokenFromUrl);
+        history.replaceState(null, "", window.location.pathname);
+      }
+    }
+
+    function getHeaders() {
+      return { Authorization: "Bearer " + (localStorage.getItem("jwt_token") || "").trim() };
+    }
+
+    function sair() {
+      localStorage.removeItem("jwt_token");
+      window.location.href =
+        "http://localhost:8080/realms/microservices/protocol/openid-connect/logout?post_logout_redirect_uri=" +
+        encodeURIComponent("http://localhost/") +
+        "&client_id=auth-microservice";
+    }
+
+    function atualizarArquivoSelecionado() {
+      const file = document.getElementById("fotoInput").files[0];
+      if (file) {
+        document.getElementById("dropzoneTitle").textContent = `Arquivo selecionado: ${file.name}`;
+        document.getElementById("dropzoneSub").textContent = `Tamanho: ${(file.size / 1024 / 1024).toFixed(2)} MB — Pronto para análise`;
+      }
+    }
+
+    const dz = document.getElementById("dropzone");
+    if (dz) {
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files.length) {
+          document.getElementById("fotoInput").files = e.dataTransfer.files;
+          atualizarArquivoSelecionado();
+        }
+      });
+    }
+
+    function inicializarSessao() {
+      const token = localStorage.getItem("jwt_token");
+      if (!token) return;
+
+      const payload = parseJwt(token);
+      if (!payload || (payload.exp && payload.exp * 1000 < Date.now())) {
+        localStorage.removeItem("jwt_token");
+        return;
+      }
+
+      const roles = payload.realm_access?.roles || [];
+      const isAdmin = roles.includes("administrador");
+      const isCliente = roles.includes("cliente");
+      const nome = payload.name || payload.preferred_username || "Usuário";
+
+      document.getElementById("loginHero").classList.add("hidden");
+      document.getElementById("dashboardContent").classList.remove("hidden");
+
+      const badgeHtml = isAdmin
+        ? `<span class="role-pill role-admin">Administrador</span>`
+        : `<span class="role-pill role-client">Cliente</span>`;
+
+      document.getElementById("navUserBar").innerHTML = `
+        <div class="user-chip">
+          <span>${nome}</span>
+          ${badgeHtml}
+        </div>
+        <button class="btn btn-ghost-danger" onclick="sair()">Sair</button>
+      `;
+
+      if (isAdmin) {
+        document.getElementById("cardUpload").classList.remove("hidden");
+      }
+
+      if (isAdmin || isCliente) {
+        consultarPeriodo();
+      }
+    }
+
+    async function enviarFoto() {
+      const file = document.getElementById("fotoInput").files[0];
+      const out = document.getElementById("resultadoUpload");
+      const btn = document.getElementById("btnEnviar");
+
+      if (!file) {
+        out.innerHTML = `<div class="alert alert-error">Selecione uma imagem JPEG antes de enviar.</div>`;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Processando...";
+      out.innerHTML = `<div class="alert alert-info">Extraindo metadados EXIF, enviando ao SeaweedFS e analisando objetos com YOLOv8 + Tesseract...</div>`;
+
+      try {
+        const fd = new FormData();
+        fd.append("foto", file);
+
+        const res = await fetch("/api/estufa/fotos/upload", {
+          method: "POST",
+          headers: getHeaders(),
+          body: fd
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          out.innerHTML = `<div class="alert alert-error">${data.message || "Erro ao processar imagem."}</div>`;
+          return;
+        }
+
+        const dets = data.registro?.yolo_deteccoes || [];
+        const resumoDets = dets.length
+          ? dets.map(d => `${traduzirClasse(d.classe)} (${Math.round(d.confianca * 100)}%)`).join(", ")
+          : "nenhum objeto alvo detectado";
+        const textoOcr = data.registro?.ocr_texto ? ` • Texto OCR: "${data.registro.ocr_texto}"` : "";
+
+        out.innerHTML = `<div class="alert alert-success"><strong>Concluído!</strong> Foto salva no SeaweedFS. Detecção: ${resumoDets}${textoOcr}.</div>`;
+        document.getElementById("fotoInput").value = "";
+        document.getElementById("dropzoneTitle").textContent = "Clique para selecionar uma foto ou arraste o arquivo aqui";
+        document.getElementById("dropzoneSub").textContent = "Formatos suportados: JPEG original da câmera (máx. 20 MB)";
+        consultarPeriodo();
+      } catch {
+        out.innerHTML = `<div class="alert alert-error">Falha de comunicação com o servidor.</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Processar e Armazenar Foto";
+      }
+    }
+
+    function limparFiltro() {
+      document.getElementById("dataInicio").value = "";
+      document.getElementById("dataFim").value = "";
+      consultarPeriodo();
+    }
+
+    async function consultarPeriodo() {
+      const inicio = document.getElementById("dataInicio").value;
+      const fim = document.getElementById("dataFim").value;
+      const qs = new URLSearchParams();
+      if (inicio) qs.set("inicio", new Date(inicio).toISOString());
+      if (fim) qs.set("fim", new Date(fim).toISOString());
+
+      const [resFotos, resSensores] = await Promise.all([
+        fetch(`/api/estufa/fotos?${qs.toString()}`, { headers: getHeaders() }),
+        fetch(`/api/estufa/sensores?${qs.toString()}`, { headers: getHeaders() })
+      ]);
+
+      const dadosFotos = await resFotos.json();
+      const dadosSensores = await resSensores.json();
+
+      ultimasFotos = dadosFotos.fotos || [];
+      ultimasLeituras = dadosSensores.leituras || [];
+
+      renderizarSensores(ultimasLeituras);
+      renderizarGrafico(ultimasLeituras);
+      renderizarFotos(ultimasFotos);
+    }
+
+    function renderizarGrafico(leituras) {
+      const ctx = document.getElementById("sensorChart");
+      if (!ctx) return;
+
+      if (envChart) {
+        envChart.destroy();
+        envChart = null;
+      }
+
+      if (!leituras.length) return;
+
+      const ordenadas = [...leituras].reverse();
+      const labels = ordenadas.map(l => new Date(l._time).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+      const temps = ordenadas.map(l => l.temperature ?? null);
+      const hums = ordenadas.map(l => l.humidity ?? null);
+
+      envChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Temperatura (°C)",
+              data: temps,
+              borderColor: "#059669",
+              backgroundColor: "rgba(5, 150, 105, 0.12)",
+              tension: 0.3,
+              fill: true,
+              yAxisID: "y"
+            },
+            {
+              label: "Umidade (%)",
+              data: hums,
+              borderColor: "#0284c7",
+              backgroundColor: "rgba(2, 132, 199, 0.08)",
+              tension: 0.3,
+              fill: false,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          scales: {
+            y: {
+              type: "linear",
+              position: "left",
+              title: { display: true, text: "Temperatura (°C)" }
+            },
+            y1: {
+              type: "linear",
+              position: "right",
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "Umidade (%)" }
+            }
+          }
+        }
+      });
+    }
+
+    function renderizarSensores(leituras) {
+      const el = document.getElementById("tabelaSensores");
+      if (!leituras.length) {
+        el.innerHTML = `<div class="alert alert-info">Nenhuma leitura telemétrica encontrada para o período selecionado.</div>`;
+        return;
+      }
+
+      const maisRecente = leituras[0];
+      document.getElementById("kpiTemp").textContent = maisRecente.temperature !== undefined ? `${Number(maisRecente.temperature).toFixed(2)} °C` : "-- °C";
+      document.getElementById("kpiHum").textContent = maisRecente.humidity !== undefined ? `${Number(maisRecente.humidity).toFixed(1)} %` : "-- %";
+      document.getElementById("kpiPress").textContent = maisRecente.pressure !== undefined ? `${Number(maisRecente.pressure).toFixed(0)} Pa` : "-- Pa";
+      document.getElementById("kpiRssi").textContent = maisRecente.rssi !== undefined ? `${maisRecente.rssi} dBm` : "-- dBm";
+      document.getElementById("kpiTime").textContent = `Última leitura: ${new Date(maisRecente._time).toLocaleString("pt-BR")}`;
+
+      const rows = leituras.slice(0, 25).map(l => `
+        <tr>
+          <td><strong>${new Date(l._time).toLocaleString("pt-BR")}</strong></td>
+          <td>${l.temperature !== undefined ? Number(l.temperature).toFixed(2) + " °C" : "—"}</td>
+          <td>${l.humidity !== undefined ? Number(l.humidity).toFixed(1) + " %" : "—"}</td>
+          <td>${l.pressure !== undefined ? Number(l.pressure).toFixed(0) + " Pa" : "—"}</td>
+          <td>${l.rssi !== undefined ? l.rssi + " dBm" : "—"}</td>
+        </tr>
+      `).join("");
+
+      el.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Temperatura</th>
+                <th>Umidade</th>
+                <th>Pressão</th>
+                <th>Sinal (RSSI)</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function traduzirClasse(cls) {
+      const mapa = {
+        "cup": "Copo",
+        "vase": "Vaso",
+        "potted plant": "Vaso com planta"
+      };
+      return mapa[cls] || cls;
+    }
+
+    function renderizarFotos(fotos) {
+      const el = document.getElementById("galeriaFotos");
+      if (!fotos.length) {
+        el.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;">Nenhuma foto registrada no período informado.</div>`;
+        return;
+      }
+
+      el.innerHTML = fotos.map((f, idx) => {
+        const dt = new Date(f.data_captura || f.criado_em).toLocaleString("pt-BR");
+        const dets = f.yolo_deteccoes || [];
+        const tagsHtml = dets.length
+          ? dets.map(d => `<span class="tag">${traduzirClasse(d.classe)} • ${Math.round(d.confianca * 100)}%</span>`).join("")
+          : `<span class="tag tag-empty">Nenhum objeto alvo detectado</span>`;
+
+        return `
+          <article class="photo-card" onclick="abrirLightbox(${idx})">
+            <div class="photo-thumb">
+              <img src="${f.url_acesso}" alt="${f.nome_arquivo_original}" loading="lazy" />
+              <span class="photo-zoom-hint">Ampliar &amp; BBox</span>
+              <span class="photo-time">${dt}</span>
+            </div>
+            <div class="photo-body">
+              <div>
+                <span class="ocr-label">Objetos Identificados (YOLOv8)</span>
+                <div class="tag-list">${tagsHtml}</div>
+              </div>
+              <div class="ocr-box">
+                <span class="ocr-label">Texto Lido no Objeto (Tesseract OCR)</span>
+                ${f.ocr_texto ? `<strong>${f.ocr_texto}</strong>` : `<span style="color:var(--muted);">Nenhum texto identificado</span>`}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    /* === Lightbox com Bounding Boxes === */
+    function abrirLightbox(index) {
+      const foto = ultimasFotos[index];
+      if (!foto) return;
+
+      document.getElementById("lbFileName").textContent = foto.nome_arquivo_original || "—";
+      document.getElementById("lbDate").textContent = new Date(foto.data_captura || foto.criado_em).toLocaleString("pt-BR");
+
+      const exif = foto.metadados_exif || {};
+      const camera = [exif.Make, exif.Model].filter(Boolean).join(" ") || "Sem dados de câmera EXIF";
+      const dims = exif.ExifImageWidth && exif.ExifImageHeight ? ` (${exif.ExifImageWidth}×${exif.ExifImageHeight})` : "";
+      document.getElementById("lbExif").textContent = camera + dims;
+
+      const dets = foto.yolo_deteccoes || [];
+      document.getElementById("lbTags").innerHTML = dets.length
+        ? dets.map(d => `<span class="tag">${traduzirClasse(d.classe)} • ${Math.round(d.confianca * 100)}%</span>`).join("")
+        : `<span class="tag tag-empty">Nenhum objeto alvo detectado</span>`;
+
+      document.getElementById("lbOcr").innerHTML = foto.ocr_texto
+        ? `<strong>${foto.ocr_texto}</strong>`
+        : `<span style="color:var(--muted);">Nenhum texto identificado</span>`;
+
+      const modal = document.getElementById("lightboxModal");
+      const canvas = document.getElementById("lightboxCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const img = new Image();
+      img.onload = () => {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        ctx.drawImage(img, 0, 0);
+
+        const lineW = Math.max(3, Math.round(img.naturalWidth / 250));
+        const fontSize = Math.max(16, Math.round(img.naturalWidth / 45));
+        ctx.lineWidth = lineW;
+        ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+
+        dets.forEach(d => {
+          if (!d.bbox || d.bbox.length < 4) return;
+          const [x1, y1, x2, y2] = d.bbox;
+          const w = x2 - x1;
+          const h = y2 - y1;
+          const label = `${traduzirClasse(d.classe)} ${Math.round(d.confianca * 100)}%`;
+
+          ctx.strokeStyle = "#10b981";
+          ctx.strokeRect(x1, y1, w, h);
+
+          const textW = ctx.measureText(label).width + 14;
+          const textH = fontSize + 10;
+          const labelY = y1 - textH >= 0 ? y1 - textH : y1;
+
+          ctx.fillStyle = "#059669";
+          ctx.fillRect(x1, labelY, textW, textH);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(label, x1 + 7, labelY + fontSize + 2);
+        });
+      };
+      img.src = foto.url_acesso;
+      modal.classList.remove("hidden");
+    }
+
+    function fecharLightbox(event) {
+      if (!event || event.target.id === "lightboxModal") {
+        document.getElementById("lightboxModal").classList.add("hidden");
+      }
+    }
+
+    /* === Exportar CSV === */
+    function exportarCSV() {
+      const linhas = [
+        ["TIPO", "DATA_HORA", "TEMPERATURA_C", "UMIDADE_PCT", "PRESSAO_PA", "RSSI_DBM", "ARQUIVO", "OBJETOS_YOLO", "TEXTO_OCR"]
+      ];
+
+      ultimasLeituras.forEach(l => {
+        linhas.push([
+          "SENSOR",
+          new Date(l._time).toISOString(),
+          l.temperature ?? "",
+          l.humidity ?? "",
+          l.pressure ?? "",
+          l.rssi ?? "",
+          "",
+          "",
+          ""
+        ]);
+      });
+
+      ultimasFotos.forEach(f => {
+        const dets = (f.yolo_deteccoes || []).map(d => `${traduzirClasse(d.classe)}(${Math.round(d.confianca * 100)}%)`).join("; ");
+        linhas.push([
+          "FOTO",
+          new Date(f.data_captura || f.criado_em).toISOString(),
+          "",
+          "",
+          "",
+          "",
+          f.nome_arquivo_original || "",
+          dets,
+          (f.ocr_texto || "").replace(/\r?\n/g, " ")
+        ]);
+      });
+
+      const csvContent = "\uFEFF" + linhas.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `relatorio-estufa-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    inicializarSessao();
+  </script>
+</body>
 </html>

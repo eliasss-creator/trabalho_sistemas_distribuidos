@@ -1,0 +1,25 @@
+meta {
+  name: 1. Obter Token Administrador (teste)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: {{clientId}}
+  client_secret: {{clientSecret}}
+  username: teste
+  password: 123
+}
+
+script:post-response {
+  if (res.body && res.body.access_token) {
+    bru.setEnvVar("adminToken", res.body.access_token);
+  }
+}

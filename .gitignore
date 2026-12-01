@@ -1,2 +1,20 @@
 .env
 node_modules
+# Credenciais e variáveis locais
+.env
+.env.*
+!.env.example
+
+# Dependências e builds
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Pesos temporários do YOLO e volumes locais
+*.pt
+seaweedfs_data/
+postgres_data/
+influxdb_data/

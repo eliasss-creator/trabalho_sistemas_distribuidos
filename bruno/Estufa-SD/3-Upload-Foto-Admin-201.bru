@@ -1,0 +1,19 @@
+meta {
+  name: 3. Upload Foto como Admin (Esperado 201)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/estufa/fotos/upload
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  foto: @file()
+}
