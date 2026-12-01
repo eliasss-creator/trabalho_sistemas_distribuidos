@@ -1,0 +1,15 @@
+meta {
+  name: 6. Consultar Sensores InfluxDB
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/estufa/sensores
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
