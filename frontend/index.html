@@ -781,8 +781,8 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Processando...";
-      out.innerHTML = `<div class="alert alert-info">Extraindo metadados EXIF, enviando ao SeaweedFS e analisando objetos com YOLOv8 + Tesseract...</div>`;
+      btn.textContent = "Enviando...";
+      out.innerHTML = `<div class="alert alert-info">Armazenando a foto e enviando a análise para a fila...</div>`;
 
       try {
         const fd = new FormData();
@@ -800,23 +800,58 @@
           return;
         }
 
-        const dets = data.registro?.yolo_deteccoes || [];
-        const resumoDets = dets.length
-          ? dets.map(d => `${traduzirClasse(d.classe)} (${Math.round(d.confianca * 100)}%)`).join(", ")
-          : "nenhum objeto alvo detectado";
-        const textoOcr = data.registro?.ocr_texto ? ` • Texto OCR: "${data.registro.ocr_texto}"` : "";
-
-        out.innerHTML = `<div class="alert alert-success"><strong>Concluído!</strong> Foto salva no SeaweedFS. Detecção: ${resumoDets}${textoOcr}.</div>`;
+        const registro = data.registro;
+        out.innerHTML = `<div class="alert alert-info"><strong>Foto salva.</strong> Análise enfileirada (status: ${registro.status_processamento}).</div>`;
         document.getElementById("fotoInput").value = "";
         document.getElementById("dropzoneTitle").textContent = "Clique para selecionar uma foto ou arraste o arquivo aqui";
         document.getElementById("dropzoneSub").textContent = "Formatos suportados: JPEG original da câmera (máx. 20 MB)";
-        consultarPeriodo();
+        await consultarPeriodo().catch(error => {
+          console.error("Falha ao atualizar o histórico após o upload:", error);
+        });
+        await acompanharAnaliseFoto(registro.id, out);
       } catch {
-        out.innerHTML = `<div class="alert alert-error">Falha de comunicação com o servidor.</div>`;
+        out.innerHTML = `<div class="alert alert-error">Falha ao enviar a foto ou acompanhar sua análise. Atualize o histórico para conferir o status.</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = "Processar e Armazenar Foto";
       }
+    }
+
+    async function acompanharAnaliseFoto(id, output) {
+      const deadline = Date.now() + 120000;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const response = await fetch(`/api/estufa/fotos/${encodeURIComponent(id)}`, {
+          headers: getHeaders()
+        });
+        if (!response.ok) {
+          output.innerHTML = `<div class="alert alert-info">A foto foi salva; atualize o histórico para consultar o processamento.</div>`;
+          return;
+        }
+
+        const foto = await response.json();
+        if (foto.status_processamento === "concluido") {
+          const deteccoes = foto.yolo_deteccoes || [];
+          const resumo = deteccoes.length
+            ? deteccoes.map(d => `${traduzirClasse(d.classe)} (${Math.round(d.confianca * 100)}%)`).join(", ")
+            : "nenhum objeto alvo detectado";
+          output.innerHTML = `<div class="alert alert-success"><strong>Análise concluída.</strong> Detecção: ${resumo}.</div>`;
+          await consultarPeriodo();
+          return;
+        }
+        if (foto.status_processamento === "falhou") {
+          output.innerHTML = `<div class="alert alert-error"><strong>Análise falhou.</strong> A foto permanece salva; consulte o status no histórico.</div>`;
+          await consultarPeriodo();
+          return;
+        }
+
+        const retryMessage = foto.status_processamento === "aguardando_retentativa"
+          ? "Vision Service indisponível; nova tentativa será feita após 30 segundos."
+          : "Aguardando o worker processar a foto.";
+        output.innerHTML = `<div class="alert alert-info"><strong>Análise pendente.</strong> ${retryMessage}</div>`;
+      }
+
+      output.innerHTML = `<div class="alert alert-info">A foto continua salva e pendente. Atualize o histórico para acompanhar o processamento.</div>`;
     }
 
     function limparFiltro() {
@@ -971,9 +1006,13 @@
       el.innerHTML = fotos.map((f, idx) => {
         const dt = new Date(f.data_captura || f.criado_em).toLocaleString("pt-BR");
         const dets = f.yolo_deteccoes || [];
-        const tagsHtml = dets.length
-          ? dets.map(d => `<span class="tag">${traduzirClasse(d.classe)} • ${Math.round(d.confianca * 100)}%</span>`).join("")
-          : `<span class="tag tag-empty">Nenhum objeto alvo detectado</span>`;
+        const tagsHtml = f.status_processamento === "falhou"
+          ? `<span class="tag tag-empty">Análise falhou</span>`
+          : f.status_processamento !== "concluido"
+            ? `<span class="tag tag-empty">${f.status_processamento === "aguardando_retentativa" ? "Nova tentativa em até 30s" : "Análise pendente"}</span>`
+          : dets.length
+            ? dets.map(d => `<span class="tag">${traduzirClasse(d.classe)} • ${Math.round(d.confianca * 100)}%</span>`).join("")
+            : `<span class="tag tag-empty">Nenhum objeto alvo detectado</span>`;
 
         return `
           <article class="photo-card" onclick="abrirLightbox(${idx})">

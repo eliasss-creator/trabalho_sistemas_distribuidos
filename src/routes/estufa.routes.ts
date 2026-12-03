@@ -1,7 +1,12 @@
 import { Router } from "express";
 import multer from "multer";
 import { authenticate, requireRole } from "../middlewares/auth.middleware.js";
-import { getFotos, getSensores, uploadFoto } from "../controllers/estufa.controller.js";
+import {
+  getFoto,
+  getFotos,
+  getSensores,
+  uploadFoto
+} from "../controllers/estufa.controller.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -20,6 +25,13 @@ estufaRouter.post(
 );
 
 // Cliente e Administrador podem consultar fotos e sensores por período
+estufaRouter.get(
+  "/fotos/:id",
+  authenticate,
+  requireRole("administrador", "cliente"),
+  getFoto
+);
+
 estufaRouter.get(
   "/fotos",
   authenticate,

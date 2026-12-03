@@ -3,8 +3,32 @@
   "enabled": true,
   "accessTokenLifespan": 60,
   "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
   "resetPasswordAllowed": true,
   "rememberMe": true,
+  "defaultGroups": [
+    "clientes"
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "administrador",
+        "description": "Pode consultar e enviar fotos."
+      },
+      {
+        "name": "cliente",
+        "description": "Pode consultar fotos e sensores."
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "clientes",
+      "realmRoles": [
+        "cliente"
+      ]
+    }
+  ],
   "clients": [
     {
       "clientId": "auth-microservice",
@@ -17,6 +41,13 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": [
         "http://localhost:3000/auth/callback"
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "email",
+        "roles"
       ],
       "webOrigins": [
         "http://localhost:3000"
@@ -31,6 +62,9 @@
       "emailVerified": true,
       "firstName": "Admin",
       "lastName": "User",
+      "realmRoles": [
+        "administrador"
+          ],
       "credentials": [
         {
           "type": "password",

@@ -1,0 +1,20 @@
+{
+  "name": "agrovision-telemetry-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@influxdata/influxdb-client": "1.35.0",
+    "express": "5.1.0",
+    "jose": "6.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.5",
+    "@types/node": "24.10.0",
+    "typescript": "5.9.3"
+  }
+}
