@@ -1,4 +1,3 @@
-CREATE DATABASE fotos;
 
 \c fotos;
 

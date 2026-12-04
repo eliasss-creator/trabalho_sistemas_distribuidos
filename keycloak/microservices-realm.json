@@ -40,7 +40,9 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "http://localhost:3000/auth/callback"
+        "http://localhost:3000/auth/callback",
+        "http://localhost/*",
+        "http://localhost/"
       ],
       "defaultClientScopes": [
         "web-origins",
@@ -51,7 +53,10 @@
       ],
       "webOrigins": [
         "http://localhost:3000"
-      ]
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost/*##http://localhost/"
+      }
     }
   ],
   "users": [
@@ -64,7 +69,7 @@
       "lastName": "User",
       "realmRoles": [
         "administrador"
-          ],
+      ],
       "credentials": [
         {
           "type": "password",
