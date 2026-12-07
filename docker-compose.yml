@@ -1,5 +1,6 @@
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:17
     environment:
       POSTGRES_USER: postgres
@@ -12,6 +13,7 @@ services:
       - ./postgres-init:/docker-entrypoint-initdb.d
 
   keycloak:
+    restart: unless-stopped
     image: quay.io/keycloak/keycloak:26.0
     command: start-dev --import-realm
     depends_on:
@@ -31,6 +33,7 @@ services:
       - "8080:8080"
 
   seaweedfs:
+    restart: unless-stopped
     image: chrislusf/seaweedfs:latest
     command: "server -dir=/data -filer -s3 -ip=seaweedfs"
     ports:
@@ -40,11 +43,13 @@ services:
       - seaweed_data:/data
 
   vision-service:
+    restart: unless-stopped
     build: ./vision-service
     ports:
       - "8000:8000"
 
   influxdb:
+    restart: unless-stopped
     image: influxdb:2.7
     ports:
       - "8086:8086"
@@ -59,6 +64,7 @@ services:
       - influxdb_data:/var/lib/influxdb2
 
   rabbitmq:
+    restart: unless-stopped
     image: rabbitmq:3.13-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Configure RABBITMQ_USER in .env}
@@ -74,6 +80,7 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
 
   telemetry-service:
+    restart: unless-stopped
     build: ./telemetry-service
     depends_on:
       - influxdb
@@ -85,6 +92,7 @@ services:
       - "3001"
 
   photo-service:
+    restart: unless-stopped
     build: ./photo-service
     depends_on:
       postgres:
@@ -105,9 +113,9 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
     expose:
       - "3002"
-    restart: unless-stopped
 
   photo-worker:
+    restart: unless-stopped
     build: ./photo-service
     command: ["node", "dist/worker.js"]
     depends_on:
@@ -129,9 +137,9 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
-    restart: unless-stopped
 
   app:
+    restart: unless-stopped
     build: .
     depends_on:
       - keycloak
@@ -146,6 +154,7 @@ services:
       - "3000:3000"
 
   nginx:
+    restart: unless-stopped
     image: nginx:alpine
     depends_on:
       - app
